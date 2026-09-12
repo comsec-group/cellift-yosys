@@ -28,11 +28,11 @@ bool cellift_and(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_tain
     if (ports[A].size() < output_width)
         extended_a.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[A].size()));
     else if (ports[A].size() > output_width)
-        extended_a.extract(0, output_width);
+        extended_a = extended_a.extract(0, output_width);
     if (ports[B].size() < output_width)
         extended_b.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[B].size()));
     else if (ports[B].size() > output_width)
-        extended_b.extract(0, output_width);
+        extended_b = extended_b.extract(0, output_width);
 
     for (unsigned int i = 0; i < NUM_PORTS; ++i)
         port_taints[i] = get_corresponding_taint_signals(module, excluded_signals, ports[i], num_taints);
@@ -44,11 +44,11 @@ bool cellift_and(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_tain
         if (ports[A].size() < output_width)
             extended_a_taint.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[A].size()));
         else if (ports[A].size() > output_width)
-            extended_a_taint.extract(0, output_width);
+            extended_a_taint = extended_a_taint.extract(0, output_width);
         if (ports[B].size() < output_width)
             extended_b_taint.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[B].size()));
         else if (ports[B].size() > output_width)
-            extended_b_taint.extract(0, output_width);
+            extended_b_taint = extended_b_taint.extract(0, output_width);
 
         // The one must be tainted and the other must be 1 for the taint to propagate.
         RTLIL::SigSpec a_taint_and_b = module->And(NEW_ID, extended_a_taint, extended_b);

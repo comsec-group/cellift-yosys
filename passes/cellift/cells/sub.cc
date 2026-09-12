@@ -35,7 +35,7 @@ bool cellift_sub(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_tain
             extended_a.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[A].size()));
     }
     else if (ports[A].size() > output_width)
-        extended_a.extract(0, output_width);
+        extended_a = extended_a.extract(0, output_width);
     if (ports[B].size() < output_width) { // Sign-extend B if necessary.
         if (cell->getParam(ID::B_SIGNED).as_bool()) {
             RTLIL::SigBit curr_msb = ports[B][ports[B].size()-1];
@@ -45,7 +45,7 @@ bool cellift_sub(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_tain
             extended_b.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[B].size()));
     }
     else if (ports[B].size() > output_width)
-        extended_b.extract(0, output_width);
+        extended_b = extended_b.extract(0, output_width);
 
     // if (ports[A].size() != ports[B].size() || ports[B].size() != ports[Y].size())
     // 	log_cmd_error("In $sub, all ports must have the same size. Got A: %d, B: %d, Y: %d.\n", ports[A].size(), ports[B].size(), ports[Y].size());
@@ -63,7 +63,7 @@ bool cellift_sub(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_tain
                 extended_a_taint.append(RTLIL::SigSpec(RTLIL::State::S0, ports[Y].size()-port_taints[A][taint_id].size()));
         }
         else if (port_taints[A][taint_id].size() > output_width)
-            extended_a_taint.extract(0, output_width);
+            extended_a_taint = extended_a_taint.extract(0, output_width);
         if (port_taints[B][taint_id].size() < output_width) { // Sign-extend B if necessary.
             if (cell->getParam(ID::B_SIGNED).as_bool()) {
                 RTLIL::SigBit curr_msb = port_taints[B][taint_id][port_taints[B][taint_id].size()-1];
@@ -73,7 +73,7 @@ bool cellift_sub(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_tain
                 extended_b_taint.append(RTLIL::SigSpec(RTLIL::State::S0, ports[Y].size()-port_taints[B][taint_id].size()));
         }
         else if (port_taints[B][taint_id].size() > output_width)
-            extended_b_taint.extract(0, output_width);
+            extended_b_taint = extended_b_taint.extract(0, output_width);
 
         RTLIL::SigSpec not_a_taint = module->Not(NEW_ID, extended_a_taint);
         RTLIL::SigSpec not_b_taint = module->Not(NEW_ID, extended_b_taint);
