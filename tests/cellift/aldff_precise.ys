@@ -1,0 +1,11 @@
+# The $aldff rule must match the reference taint semantics in aldff_spec.v exactly,
+# including while a load is active and with a tainted ALOAD.
+read_rtlil aldff_dut.il
+cellift -exclude-signals clk
+check -assert
+read_verilog aldff_spec.v
+proc
+miter -equiv -flatten -make_assert spec dut miter
+hierarchy -top miter
+clk2fflogic
+sat -tempinduct -prove-asserts -set-init-zero -verify miter

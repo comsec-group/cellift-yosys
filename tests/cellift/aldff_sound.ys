@@ -1,0 +1,12 @@
+# The $aldff rule must be sound: two executions that agree on untainted inputs may only
+# differ on tainted outputs (see aldff_sound.v). clk2fflogic models loads between clock edges.
+read_rtlil aldff_dut.il
+copy dut orig
+cellift -exclude-signals clk dut
+check -assert
+read_verilog -formal aldff_sound.v
+proc
+hierarchy -top sound
+flatten
+clk2fflogic
+sat -tempinduct -prove-asserts -set-init-zero -verify sound

@@ -1,0 +1,11 @@
+# The $aldff taint register must not feed its own output back into its async-load data input:
+# with a tainted ALOAD that was a combinational loop through Q_t, which made two identical
+# instrumented copies diverge.
+read_rtlil aldff_dut.il
+cellift -exclude-signals clk
+check -assert
+copy dut dut2
+miter -equiv -flatten -make_assert dut dut2 miter
+hierarchy -top miter
+clk2fflogic
+sat -tempinduct -prove-asserts -set-init-zero -verify miter
