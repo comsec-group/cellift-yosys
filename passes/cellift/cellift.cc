@@ -76,11 +76,9 @@ extern bool cellift_logic_or(RTLIL::Module *module, RTLIL::Cell *cell, unsigned 
 extern bool cellift_logic_not(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_taints, std::vector<string> *excluded_signals);
 extern bool cellift_reduce_and(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_taints, std::vector<string> *excluded_signals);
 extern bool cellift_reduce_xor(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_taints, std::vector<string> *excluded_signals);
-extern bool cellift_shl_sshl_precise(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_taints, std::vector<string> *excluded_signals);
 extern bool cellift_shl_sshl_imprecise(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_taints, std::vector<string> *excluded_signals);
 extern bool cellift_shr_sshr_imprecise(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_taints, std::vector<string> *excluded_signals);
-extern bool cellift_shr(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_taints, std::vector<string> *excluded_signals);
-extern bool cellift_sshr(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_taints, std::vector<string> *excluded_signals);
+extern bool cellift_shift_fold(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_taints, std::vector<string> *excluded_signals);
 extern bool cellift_shift_shiftx_precise(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_taints, std::vector<string> *excluded_signals);
 extern bool cellift_shiftx_imprecise(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_taints, std::vector<string> *excluded_signals);
 extern bool cellift_shift_imprecise(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_taints, std::vector<string> *excluded_signals);
@@ -104,6 +102,7 @@ struct CellIFTWorker {
 	bool opt_precise_shiftx = false;	     // Whether to implement precise IFT logic for the shiftx.
 	bool opt_imprecise_shl_sshl = false;	     // Whether to implement precise IFT logic for the shl and sshl.
 	bool opt_imprecise_shr_sshr = false;	     // Whether to implement precise IFT logic for the shr and sshr.
+	bool opt_fold_shifts = false;		     // Whether to use the exact shift IFT logic despite the imprecise-shift options.
 	bool opt_pmux_use_large_cells = false;	     // pmux instrumentation performance.
 	unsigned int num_taints = 1;
 	std::vector<string> *excluded_signals;
@@ -419,26 +418,26 @@ struct CellIFTWorker {
 			else if (cell->type.in(ID($shl), ID($sshl)))
 				if (opt_conjunctive_cells_pool.find("shl-sshl") != opt_conjunctive_cells_pool.end())
 					keep_current_cell = cellift_conjunctive_two_inputs(module, cell, num_taints, excluded_signals);
-				else if (opt_imprecise_shl_sshl)
+				else if (opt_imprecise_shl_sshl && !opt_fold_shifts)
 					keep_current_cell = cellift_shl_sshl_imprecise(module, cell, num_taints, excluded_signals);
 				else
-					keep_current_cell = cellift_shl_sshl_precise(module, cell, num_taints, excluded_signals);
+					keep_current_cell = cellift_shift_fold(module, cell, num_taints, excluded_signals);
 
 			else if (cell->type.in(ID($shr)))
 				if (opt_conjunctive_cells_pool.find("shr") != opt_conjunctive_cells_pool.end())
 					keep_current_cell = cellift_conjunctive_two_inputs(module, cell, num_taints, excluded_signals);
-				else if (opt_imprecise_shr_sshr)
+				else if (opt_imprecise_shr_sshr && !opt_fold_shifts)
 					keep_current_cell = cellift_shr_sshr_imprecise(module, cell, num_taints, excluded_signals);
 				else
-					keep_current_cell = cellift_shr(module, cell, num_taints, excluded_signals);
+					keep_current_cell = cellift_shift_fold(module, cell, num_taints, excluded_signals);
 
 			else if (cell->type.in(ID($sshr)))
 				if (opt_conjunctive_cells_pool.find("sshr") != opt_conjunctive_cells_pool.end())
 					keep_current_cell = cellift_conjunctive_two_inputs(module, cell, num_taints, excluded_signals);
-				else if (opt_imprecise_shr_sshr)
+				else if (opt_imprecise_shr_sshr && !opt_fold_shifts)
 					keep_current_cell = cellift_shr_sshr_imprecise(module, cell, num_taints, excluded_signals);
 				else
-					keep_current_cell = cellift_sshr(module, cell, num_taints, excluded_signals);
+					keep_current_cell = cellift_shift_fold(module, cell, num_taints, excluded_signals);
 
 			else if ((cell->type.in(ID($shift)) && opt_precise_shiftx) || (cell->type.in(ID($shiftx)) && opt_precise_shiftx))
 				if (opt_conjunctive_cells_pool.find("shift-shiftx") != opt_conjunctive_cells_pool.end())
@@ -527,7 +526,7 @@ struct CellIFTWorker {
       public:
 	CellIFTWorker(RTLIL::Module *_module, bool _opt_verbose, bool _opt_rtlift, bool _opt_conjunctive_gates,
 		      pool<string> _opt_conjunctive_cells_pool, bool _opt_precise_shiftx, bool _opt_imprecise_shl_sshl, bool _opt_imprecise_shr_sshr,
-		      bool _opt_pmux_use_large_cells, int unsigned _num_taints,
+		      bool _opt_fold_shifts, bool _opt_pmux_use_large_cells, int unsigned _num_taints,
 		      std::vector<string> *_excluded_signals)
 	{
 		module = _module;
@@ -538,6 +537,7 @@ struct CellIFTWorker {
 		opt_precise_shiftx = _opt_precise_shiftx;
 		opt_imprecise_shl_sshl = _opt_imprecise_shl_sshl;
 		opt_imprecise_shr_sshr = _opt_imprecise_shr_sshr;
+		opt_fold_shifts = _opt_fold_shifts;
 		opt_pmux_use_large_cells = _opt_pmux_use_large_cells;
 		num_taints = _num_taints;
 		excluded_signals = _excluded_signals;
@@ -584,6 +584,10 @@ struct CelliftPass : public Pass {
 		log("  -precise-shiftx\n");
 		log("    Implement precise IFT logic for the shift and shiftx cells. This is expensive.\n");
 		log("\n");
+		log("  -fold-shifts\n");
+		log("    Use the exact shift IFT logic (the default for shl, sshl, shr and sshr) even if\n");
+		log("    -imprecise-shl-sshl or -imprecise-shr-sshr is given.\n");
+		log("\n");
 		log("  -imprecise-shl-sshl\n");
 		log("    Implement imprecise IFT logic for the shl and sshl cells..\n");
 		log("\n");
@@ -628,6 +632,7 @@ struct CelliftPass : public Pass {
 		bool opt_precise_shiftx = false;
 		bool opt_imprecise_shl_sshl = false;
 		bool opt_imprecise_shr_sshr = false;
+		bool opt_fold_shifts = false;
 		bool opt_pmux_use_large_cells = false;
 		string opt_excluded_signals_csv;
 		std::vector<string> opt_excluded_signals;
@@ -663,6 +668,10 @@ struct CelliftPass : public Pass {
 			}
 			if (args[argidx] == "-imprecise-shl-sshl") {
 				opt_imprecise_shl_sshl = true;
+				continue;
+			}
+			if (args[argidx] == "-fold-shifts") {
+				opt_fold_shifts = true;
 				continue;
 			}
 			if (args[argidx] == "-imprecise-shr-sshr") {
@@ -818,7 +827,7 @@ struct CelliftPass : public Pass {
 		for (auto i = 0; i < GetSize(topo_modules.sorted); ++i) {
 			RTLIL::Module *module = topo_modules.sorted[i];
 			CellIFTWorker(module, opt_verbose, opt_rtlift, opt_conjunctive_gates, opt_conjunctive_cells_pool, opt_precise_shiftx,
-				      opt_imprecise_shl_sshl, opt_imprecise_shr_sshr, opt_pmux_use_large_cells,
+				      opt_imprecise_shl_sshl, opt_imprecise_shr_sshr, opt_fold_shifts, opt_pmux_use_large_cells,
 				      num_taints, &opt_excluded_signals);
 		}
 	}
