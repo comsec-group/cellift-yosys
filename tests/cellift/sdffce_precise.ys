@@ -1,0 +1,11 @@
+# The $sdffce rule must match the reference taint semantics in sdffce_spec.v exactly, including
+# under a reset that arrives while the cell is disabled and with a tainted enable.
+read_rtlil sdffce_dut.il
+cellift -exclude-signals clk,rst,rstn
+check -assert
+read_verilog sdffce_spec.v
+proc
+miter -equiv -flatten -make_assert spec dut miter
+hierarchy -top miter
+clk2fflogic
+sat -tempinduct -prove-asserts -set-init-zero -verify miter

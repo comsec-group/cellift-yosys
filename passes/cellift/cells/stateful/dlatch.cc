@@ -21,8 +21,20 @@ bool cellift_dlatch(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_t
     for (unsigned int i = 0; i < NUM_PORTS; ++i)
         port_taints[i] = get_corresponding_taint_signals(module, excluded_signals, ports[i], num_taints);
 
+    bool en_polarity = cell->getParam(ID(EN_POLARITY)).as_bool();
+
     for (unsigned int taint_id = 0; taint_id < num_taints; taint_id++) {
-        RTLIL::Cell *new_latch = module->addDlatch(NEW_ID, ports[EN], port_taints[D][taint_id], port_taints[Q][taint_id], cell->getParam(ID(EN_POLARITY)).as_bool());
+        RTLIL::Cell *new_latch;
+        if (port_taints[EN][taint_id].is_fully_zero())
+            new_latch = module->addDlatch(NEW_ID, ports[EN], port_taints[D][taint_id], port_taints[Q][taint_id], en_polarity);
+        else {
+            // A tainted enable taints the whole latch content. The rule does not compare D with Q, because a transparent latch has already lost its previous content.
+            // The taint latch is transparent whenever the latch is transparent or its enable is tainted.
+            RTLIL::SigSpec en_active = en_polarity ? ports[EN] : module->Not(NEW_ID, ports[EN]);
+            RTLIL::SigSpec taint_latch_en = module->Or(NEW_ID, en_active, port_taints[EN][taint_id]);
+            RTLIL::SigSpec taint_latch_d = module->Or(NEW_ID, port_taints[D][taint_id], RTLIL::SigSpec(port_taints[EN][taint_id][0], ports[D].size()));
+            new_latch = module->addDlatch(NEW_ID, taint_latch_en, taint_latch_d, port_taints[Q][taint_id], true);
+        }
         new_latch->set_bool_attribute(ID(taint_latch));
     }
 

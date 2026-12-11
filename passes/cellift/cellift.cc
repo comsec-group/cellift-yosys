@@ -226,7 +226,7 @@ struct CellIFTWorker {
 				keep_current_cell = cellift_dff(module, cell, num_taints, excluded_signals);
 
 			else if (cell->type.in(ID($_DFF_NN0_), ID($_DFF_NN1_), ID($_DFF_NP0_), ID($_DFF_NP1_), ID($_DFF_PN0_), ID($_DFF_PN1_),
-					       ID($_DFF_PP0_), ID($_DFF_PP0_)))
+					       ID($_DFF_PP0_), ID($_DFF_PP1_)))
 				keep_current_cell = cellift_dff_techmap(module, cell, num_taints, excluded_signals);
 
 			else if (cell->type.in(ID($adff)))

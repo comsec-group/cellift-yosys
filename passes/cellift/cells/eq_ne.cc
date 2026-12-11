@@ -5,6 +5,8 @@
 
 USING_YOSYS_NAMESPACE
 extern std::vector<RTLIL::SigSpec> get_corresponding_taint_signals(RTLIL::Module* module, std::vector<string> *excluded_signals, const RTLIL::SigSpec &sig, unsigned int num_taints);
+extern RTLIL::SigSpec cellift_extend(const RTLIL::SigSpec &sig, int width, bool is_signed);
+extern bool cellift_is_binary_signed(const RTLIL::Cell *cell);
 
 /**
  * @param module the current module instance
@@ -23,22 +25,14 @@ bool cellift_eq_ne(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_ta
 
     int output_width = ports[Y].size();
     int input_width = std::max(ports[A].size(), ports[B].size());
-    RTLIL::SigSpec extended_a = ports[A];
-    RTLIL::SigSpec extended_b = ports[B];
-    if (ports[A].size() < input_width)
-        if (cell->getParam(ID::A_SIGNED).as_bool())
-            extended_a.append(RTLIL::SigSpec(RTLIL::State::S0, input_width-ports[A].size()));
-    if (ports[B].size() < input_width)
-        extended_b.append(RTLIL::SigSpec(RTLIL::State::S0, input_width-ports[B].size()));
+    bool is_signed = cellift_is_binary_signed(cell);
+    RTLIL::SigSpec extended_a = cellift_extend(ports[A], input_width, is_signed);
+    RTLIL::SigSpec extended_b = cellift_extend(ports[B], input_width, is_signed);
 
     // For eq, the taint is transmitted to the first bit of the output whenever one of the bits is tainted.
     for (unsigned int taint_id = 0; taint_id < num_taints; taint_id++) {
-        RTLIL::SigSpec extended_a_taint = port_taints[A][taint_id];
-        RTLIL::SigSpec extended_b_taint = port_taints[B][taint_id];
-        if (ports[A].size() < input_width)
-            extended_a_taint.append(RTLIL::SigSpec(RTLIL::State::S0, input_width-ports[A].size()));
-        if (ports[B].size() < input_width)
-            extended_b_taint.append(RTLIL::SigSpec(RTLIL::State::S0, input_width-ports[B].size()));
+        RTLIL::SigSpec extended_a_taint = cellift_extend(port_taints[A][taint_id], input_width, is_signed);
+        RTLIL::SigSpec extended_b_taint = cellift_extend(port_taints[B][taint_id], input_width, is_signed);
 
         // First, check whether at least 1 input bit is tainted. Does not depend on any data.
         pool<RTLIL::SigBit> bits_to_reduce;

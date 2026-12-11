@@ -1,0 +1,13 @@
+# The rules of the one-bit reset flip-flops must be sound: two executions that agree on untainted
+# inputs may only differ on tainted outputs (see gate_ff_sound.v). Each cell exercises a rule that
+# used to lose taint, or that the dispatch lacked.
+read_rtlil gate_ff_dut.il
+copy dut orig
+cellift -exclude-signals clk,rst,rstn dut
+check -assert
+read_verilog -formal gate_ff_sound.v
+proc
+hierarchy -top sound
+flatten
+clk2fflogic
+sat -tempinduct -prove-asserts -set-init-zero -verify sound

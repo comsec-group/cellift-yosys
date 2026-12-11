@@ -1,0 +1,13 @@
+# The $sdffce rule must be sound: two executions that agree on untainted inputs may only differ on
+# tainted outputs (see sdffce_sound.v). A reset that arrives while the cell is disabled leaves the
+# register as it is, so it must leave its taint in place too.
+read_rtlil sdffce_dut.il
+copy dut orig
+cellift -exclude-signals clk,rst,rstn dut
+check -assert
+read_verilog -formal sdffce_sound.v
+proc
+hierarchy -top sound
+flatten
+clk2fflogic
+sat -tempinduct -prove-asserts -set-init-zero -verify sound

@@ -48,3 +48,19 @@ std::vector<RTLIL::SigSpec> get_corresponding_taint_signals(RTLIL::Module* modul
     }
     return ret;
 }
+
+// Binary cells other than shifts treat their operands as signed only if both are signed (cf. CellTypes::eval).
+bool cellift_is_binary_signed(const RTLIL::Cell *cell) {
+    return cell->hasParam(ID::A_SIGNED) && cell->hasParam(ID::B_SIGNED) && cell->getParam(ID::A_SIGNED).as_bool() && cell->getParam(ID::B_SIGNED).as_bool();
+}
+
+// Extends a signal that is narrower than width. A signed extension replicates the most significant bit.
+// The taint of a sign-extended signal is the sign extension of its taint.
+RTLIL::SigSpec cellift_extend(const RTLIL::SigSpec &sig, int width, bool is_signed) {
+    RTLIL::SigSpec ret(sig);
+    if (sig.size() < width) {
+        RTLIL::SigBit padding = (is_signed && sig.size() > 0) ? sig[sig.size()-1] : RTLIL::SigBit(RTLIL::State::S0);
+        ret.append(RTLIL::SigSpec(padding, width-sig.size()));
+    }
+    return ret;
+}

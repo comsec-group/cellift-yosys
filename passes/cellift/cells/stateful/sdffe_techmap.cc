@@ -24,7 +24,7 @@ bool cellift_sdffe_techmap(RTLIL::Module *module, RTLIL::Cell *cell, unsigned in
     int data_width = ports[D].size();
     int clk_polarity = cell->type.in(ID($_SDFFE_PN0N_), ID($_SDFFE_PN0P_), ID($_SDFFE_PN1N_), ID($_SDFFE_PN1P_), ID($_SDFFE_PP0N_), ID($_SDFFE_PP0P_), ID($_SDFFE_PP1N_), ID($_SDFFE_PP1P_));
     int en_polarity  = cell->type.in(ID($_SDFFE_NN0P_), ID($_SDFFE_NN1P_), ID($_SDFFE_NP0P_), ID($_SDFFE_NP1P_), ID($_SDFFE_PN0P_), ID($_SDFFE_PN1P_), ID($_SDFFE_PP0P_), ID($_SDFFE_PP1P_));
-    int rst_polarity = cell->type.in(ID($_SDFFE_NN1N_), ID($_SDFFE_NN1P_), ID($_SDFFE_NP1N_), ID($_SDFFE_NP1P_), ID($_SDFFE_PN1N_), ID($_SDFFE_PN1P_), ID($_SDFFE_PP1N_), ID($_SDFFE_PP1P_));
+    int rst_polarity = cell->type.in(ID($_SDFFE_NP0N_), ID($_SDFFE_NP0P_), ID($_SDFFE_NP1N_), ID($_SDFFE_NP1P_), ID($_SDFFE_PP0N_), ID($_SDFFE_PP0P_), ID($_SDFFE_PP1N_), ID($_SDFFE_PP1P_));
     int rst_val = 0; // Always reset the taint when getting the reset signal.
 
     RTLIL::SigBit en_bit = ports[E][0];

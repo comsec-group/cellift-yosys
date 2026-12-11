@@ -1,0 +1,37 @@
+# Cells that extend a signed operand or cut one down must have a sound taint rule: two executions that
+# agree on untainted inputs may only differ on tainted outputs (see signext_sound.v). The rules used to
+# zero-extend the taint where the cell sign-extends. $neg kept one bit too few of a wider operand.
+# Checked under each option set that changes these rules.
+read_rtlil signext_dut.il
+copy dut orig
+design -save start
+
+design -load start
+cellift dut
+check -assert
+read_verilog -formal signext_sound.v
+hierarchy -top sound
+chformal -lower
+proc
+flatten
+sat -prove-asserts -verify sound
+
+design -load start
+cellift -conjunctive-add -conjunctive-and -conjunctive-or -conjunctive-neg -conjunctive-eq-ne dut
+check -assert
+read_verilog -formal signext_sound.v
+hierarchy -top sound
+chformal -lower
+proc
+flatten
+sat -prove-asserts -verify sound
+
+design -load start
+cellift -precise-shiftx dut
+check -assert
+read_verilog -formal signext_sound.v
+hierarchy -top sound
+chformal -lower
+proc
+flatten
+sat -prove-asserts -verify sound

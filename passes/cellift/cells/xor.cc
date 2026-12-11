@@ -5,6 +5,7 @@
 
 USING_YOSYS_NAMESPACE
 extern std::vector<RTLIL::SigSpec> get_corresponding_taint_signals(RTLIL::Module* module, std::vector<string> *excluded_signals, const RTLIL::SigSpec &sig, unsigned int num_taints);
+extern bool cellift_is_binary_signed(const RTLIL::Cell *cell);
 
 /**
  * @param module the current module instance
@@ -22,8 +23,11 @@ bool cellift_xor(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_tain
     for (unsigned int i = 0; i < NUM_PORTS; ++i)
         port_taints[i] = get_corresponding_taint_signals(module, excluded_signals, ports[i], num_taints);
 
+    // A signed cell sign-extends its operands, hence a signed OR of the taints.
+    bool is_signed = cellift_is_binary_signed(cell);
+
     for (unsigned int taint_id = 0; taint_id < num_taints; taint_id++)
-        module->addOr(NEW_ID, port_taints[A][taint_id], port_taints[B][taint_id], port_taints[Y][taint_id]);
+        module->addOr(NEW_ID, port_taints[A][taint_id], port_taints[B][taint_id], port_taints[Y][taint_id], is_signed);
 
     return true;
 }

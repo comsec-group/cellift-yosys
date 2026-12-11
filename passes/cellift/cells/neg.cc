@@ -39,7 +39,7 @@ bool cellift_neg(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_tain
             extended_a.append(RTLIL::SigSpec(curr_msb, y_size-a_size));
         }
     } else {
-        extended_a = ports[A].extract(0, y_size-1);
+        extended_a = ports[A].extract(0, y_size);
     }
 
     for (unsigned int taint_id = 0; taint_id < num_taints; taint_id++) {
@@ -57,7 +57,7 @@ bool cellift_neg(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_tain
                 extended_a_taint.append(RTLIL::SigSpec(curr_msb_taint, y_size-a_size));
             }
         } else {
-            extended_a_taint = port_taints[A][taint_id].extract(0, y_size-1);
+            extended_a_taint = port_taints[A][taint_id].extract(0, y_size);
         }
 
         RTLIL::SigSpec not_a_taint = module->Not(NEW_ID, extended_a_taint);

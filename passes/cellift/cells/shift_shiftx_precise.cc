@@ -5,6 +5,7 @@
 
 USING_YOSYS_NAMESPACE
 extern std::vector<RTLIL::SigSpec> get_corresponding_taint_signals(RTLIL::Module* module, std::vector<string> *excluded_signals, const RTLIL::SigSpec &sig, unsigned int num_taints);
+extern RTLIL::SigSpec cellift_extend(const RTLIL::SigSpec &sig, int width, bool is_signed);
 
 /**
  * @param module the current module instance
@@ -28,18 +29,15 @@ bool cellift_shift_shiftx_precise(RTLIL::Module *module, RTLIL::Cell *cell, unsi
     int output_data_width = ports[Y].size();
     int extended_width = std::max(output_data_width, ports[A].size());
 
-    // Extend the input A port to the output widths.
-    RTLIL::SigSpec extended_a = ports[A];
-    if (output_data_width > ports[A].size())
-        extended_a.append(RTLIL::SigSpec(RTLIL::State::S0, output_data_width-ports[A].size()));
+    // Extend the input A port to the output widths. $shift sign-extends a signed A before shifting; $shiftx never does.
+    bool is_a_sign_extended = cell->type == ID($shift) && cell->getParam(ID::A_SIGNED).as_bool();
+    RTLIL::SigSpec extended_a = cellift_extend(ports[A], output_data_width, is_a_sign_extended);
     RTLIL::SigSpec not_a = module->Not(NEW_ID, extended_a);
     RTLIL::SigSpec not_b = module->Not(NEW_ID, ports[B]);
 
     for (unsigned int taint_id = 0; taint_id < num_taints; taint_id++) {
         // Extend A taint.
-        RTLIL::SigSpec extended_a_taint = port_taints[A][taint_id];
-        if (output_data_width > ports[A].size())
-            extended_a_taint.append(RTLIL::SigSpec(RTLIL::State::S0, port_taints[Y][taint_id].size()-port_taints[A][taint_id].size()));
+        RTLIL::SigSpec extended_a_taint = cellift_extend(port_taints[A][taint_id], output_data_width, is_a_sign_extended);
         RTLIL::SigSpec a_or_a_taint = module->Or(NEW_ID, extended_a, extended_a_taint);
 
         // Compute utility SigSpecs for later.

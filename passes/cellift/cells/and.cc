@@ -5,6 +5,8 @@
 
 USING_YOSYS_NAMESPACE
 extern std::vector<RTLIL::SigSpec> get_corresponding_taint_signals(RTLIL::Module* module, std::vector<string> *excluded_signals, const RTLIL::SigSpec &sig, unsigned int num_taints);
+extern RTLIL::SigSpec cellift_extend(const RTLIL::SigSpec &sig, int width, bool is_signed);
+extern bool cellift_is_binary_signed(const RTLIL::Cell *cell);
 
 /**
  * @param module the current module instance
@@ -25,12 +27,13 @@ bool cellift_and(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_tain
     RTLIL::SigSpec extended_a = ports[A];
     RTLIL::SigSpec extended_b = ports[B];
 
+    bool is_signed = cellift_is_binary_signed(cell);
     if (ports[A].size() < output_width)
-        extended_a.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[A].size()));
+        extended_a = cellift_extend(ports[A], output_width, is_signed);
     else if (ports[A].size() > output_width)
         extended_a = extended_a.extract(0, output_width);
     if (ports[B].size() < output_width)
-        extended_b.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[B].size()));
+        extended_b = cellift_extend(ports[B], output_width, is_signed);
     else if (ports[B].size() > output_width)
         extended_b = extended_b.extract(0, output_width);
 
@@ -42,11 +45,11 @@ bool cellift_and(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_tain
         RTLIL::SigSpec extended_b_taint = port_taints[B][taint_id];
 
         if (ports[A].size() < output_width)
-            extended_a_taint.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[A].size()));
+            extended_a_taint = cellift_extend(port_taints[A][taint_id], output_width, is_signed);
         else if (ports[A].size() > output_width)
             extended_a_taint = extended_a_taint.extract(0, output_width);
         if (ports[B].size() < output_width)
-            extended_b_taint.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[B].size()));
+            extended_b_taint = cellift_extend(port_taints[B][taint_id], output_width, is_signed);
         else if (ports[B].size() > output_width)
             extended_b_taint = extended_b_taint.extract(0, output_width);
 

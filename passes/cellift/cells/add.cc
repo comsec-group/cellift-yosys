@@ -5,6 +5,8 @@
 
 USING_YOSYS_NAMESPACE
 extern std::vector<RTLIL::SigSpec> get_corresponding_taint_signals(RTLIL::Module* module, std::vector<string> *excluded_signals, const RTLIL::SigSpec &sig, unsigned int num_taints);
+extern RTLIL::SigSpec cellift_extend(const RTLIL::SigSpec &sig, int width, bool is_signed);
+extern bool cellift_is_binary_signed(const RTLIL::Cell *cell);
 
 /**
  * @param module the current module instance
@@ -23,21 +25,14 @@ bool cellift_add(RTLIL::Module *module, RTLIL::Cell *cell, unsigned int num_tain
         port_taints[i] = get_corresponding_taint_signals(module, excluded_signals, ports[i], num_taints);
 
     int output_width = ports[Y].size();
-    RTLIL::SigSpec extended_a(ports[A]);
-    RTLIL::SigSpec extended_b(ports[B]);
-    if (ports[A].size() < output_width)
-        extended_a.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[A].size()));
-    if (ports[B].size() < output_width)
-        extended_b.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[B].size()));
+    bool is_signed = cellift_is_binary_signed(cell);
+    RTLIL::SigSpec extended_a = cellift_extend(ports[A], output_width, is_signed);
+    RTLIL::SigSpec extended_b = cellift_extend(ports[B], output_width, is_signed);
 
     for (unsigned int taint_id = 0; taint_id < num_taints; taint_id++) {
         // Extend the inputs to the output width.
-        RTLIL::SigSpec extended_a_taint(port_taints[A][taint_id]);
-        RTLIL::SigSpec extended_b_taint(port_taints[B][taint_id]);
-        if (ports[A].size() < output_width)
-            extended_a_taint.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[A].size()));
-        if (ports[B].size() < output_width)
-            extended_b_taint.append(RTLIL::SigSpec(RTLIL::State::S0, output_width-ports[B].size()));
+        RTLIL::SigSpec extended_a_taint = cellift_extend(port_taints[A][taint_id], output_width, is_signed);
+        RTLIL::SigSpec extended_b_taint = cellift_extend(port_taints[B][taint_id], output_width, is_signed);
 
         // Left side of the xor
         RTLIL::SigSpec not_a_taint = module->Not(NEW_ID, extended_a_taint);

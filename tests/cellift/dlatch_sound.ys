@@ -1,0 +1,13 @@
+# The latch rules must be sound: two executions that agree on untainted inputs may only differ on
+# tainted outputs (see dlatch_sound.v). With a tainted enable one execution may be transparent
+# while the other holds, whatever the taint of the data. clk2fflogic models the latches.
+read_rtlil dlatch_dut.il
+copy dut orig
+cellift dut
+check -assert
+read_verilog -formal dlatch_sound.v
+proc
+hierarchy -top sound
+flatten
+clk2fflogic
+sat -tempinduct -prove-asserts -set-init-zero -verify sound

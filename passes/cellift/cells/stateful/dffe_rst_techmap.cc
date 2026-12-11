@@ -25,7 +25,7 @@ bool cellift_dffe_rst_techmap(RTLIL::Module *module, RTLIL::Cell *cell, unsigned
     int data_width = ports[D].size();
     int clk_polarity = cell->type.in(ID($_DFFE_PN0N_), ID($_DFFE_PN0P_), ID($_DFFE_PN1N_), ID($_DFFE_PN1P_), ID($_DFFE_PP0N_), ID($_DFFE_PP0P_), ID($_DFFE_PP1N_), ID($_DFFE_PP1P_));
     int en_polarity  = cell->type.in(ID($_DFFE_NN0P_), ID($_DFFE_NN1P_), ID($_DFFE_NP0P_), ID($_DFFE_NP1P_), ID($_DFFE_PN0P_), ID($_DFFE_PN1P_), ID($_DFFE_PP0P_), ID($_DFFE_PP1P_));
-    int rst_polarity = cell->type.in(ID($_DFFE_NN1N_), ID($_DFFE_NN1P_), ID($_DFFE_NP1N_), ID($_DFFE_NP1P_), ID($_DFFE_PN1N_), ID($_DFFE_PN1P_), ID($_DFFE_PP1N_), ID($_DFFE_PP1P_));
+    int rst_polarity = cell->type.in(ID($_DFFE_NP0N_), ID($_DFFE_NP0P_), ID($_DFFE_NP1N_), ID($_DFFE_NP1P_), ID($_DFFE_PP0N_), ID($_DFFE_PP0P_), ID($_DFFE_PP1N_), ID($_DFFE_PP1P_));
 
     RTLIL::SigBit en_bit;
     RTLIL::SigBit not_en_bit;
